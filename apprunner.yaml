@@ -1,0 +1,25 @@
+# AWS App Runner config — deploys straight from GitHub, no Docker/ECR needed.
+# App Runner uses its managed Python runtime, installs deps, then runs uvicorn.
+# The React app is served by FastAPI from backend/static (build it before deploy).
+version: 1.0
+runtime: python311
+build:
+  commands:
+    build:
+      - pip install --upgrade pip
+      - pip install -r backend/requirements.txt
+run:
+  # --app-dir backend puts backend/ on the path so "app.main:app" resolves.
+  command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8080 --app-dir backend
+  network:
+    port: 8080
+  env:
+    # Non-secret config lives here. NEVER put LLM_API_KEY in this file —
+    # add it as a runtime environment variable in the App Runner console.
+    - name: LLM_BASE_URL
+      value: "https://openrouter.ai/api/v1"
+    - name: LLM_MODEL
+      value: "deepseek/deepseek-chat-v3-0324:free,qwen/qwen-2.5-72b-instruct:free,meta-llama/llama-3.1-8b-instruct:free"
+    # Same-origin (frontend served by backend), so allow all is safe here.
+    - name: CORS_ORIGINS
+      value: "*"
